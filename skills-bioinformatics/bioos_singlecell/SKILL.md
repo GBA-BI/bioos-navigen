@@ -1,9 +1,6 @@
 ---
 name: bioos_singlecell
-description: Route single-cell Bio-OS workflows. Use this skill for 10x
-  Genomics Cell Ranger scRNA-seq counting, 10x Cell Ranger V(D)J processing,
-  TCR repertoire summary and visualization, SeekSoulTools RNA/FAST expression
-  workflows, and SeekSoulTools VDJ workflows that should run with Bio-OS WDLs.
+description: Route single-cell Bio-OS workflows for Cell Ranger or SeekSoulTools expression/VDJ processing, TCR repertoire analysis, or offline Scanpy two-group differential analysis of raw-count H5ADs. Use when these computations should run on Bio-OS.
 disable: false
 ---
 
@@ -14,6 +11,7 @@ This is the business-layer skill for single-cell sequencing workflows.
 
 - Use this skill when the user has single-cell FASTQ data, 10x Genomics scRNA-seq data, 10x V(D)J FASTQs, Cell Ranger VDJ outputs, SeekOne/SeekSoulTools single-cell RNA data, or SeekSoulTools VDJ data.
 - Use this skill for single-cell gene-expression matrix generation, immune-receptor VDJ assembly, TCR/BCR repertoire output collection, and TCR visualization from Cell Ranger VDJ tables.
+- Use this skill for offline Scanpy two-group differential analysis with a supported raw-count H5AD.
 - Do not use this skill for ordinary bulk RNA-seq quantification or differential expression; route those requests to `bioos_transcriptomics`.
 - Do not use this skill for general genome assembly, sequence alignment, or structural variant detection; route those requests to `bioos_genomics`.
 - If a new workflow must be authored, hand off to the `bioos_pipeline_developer` skill.
@@ -29,6 +27,17 @@ This is the business-layer skill for single-cell sequencing workflows.
 - For SeekSoulTools VDJ workflows, ask whether the immune receptor chain is `TCR` or `BCR` when the request does not specify it.
 
 ## Included Workflows
+
+### `singlecell_differential`
+**Path**: `scripts/singlecell_differential.wdl`
+**Test Input**: `tests/singlecell_differential.inputs.json`
+
+Run Scanpy Wilcoxon differential expression between two groups in a raw-count H5AD.
+
+- Supply `raw_counts_h5ad`, `groupby`, `case_group` and `control_group` under `SinglecellDifferential`. Set optional `top_k` to control the up/down summary size.
+- The H5AD must declare `uns.bioevidence_export.matrix_state=raw_counts`. Use `disease` or `cell_type` as the grouping column, with exactly the two selected labels present.
+- Run the bundled example with its published H5AD DRS. For custom data, use your own H5AD URI and matching group labels.
+- Collect the full differential CSV, up/down summary CSVs, processed H5AD, analysis metadata and log.
 
 ### `10x_cellranger_scrna`
 **Path**: `scripts/10x_cellranger_scrna.wdl`
@@ -98,6 +107,7 @@ Run the SeekSoulTools VDJ module for SeekOne immune-repertoire data and export c
 
 ## Execution Handoff
 - Start from the matching `tests/*.inputs.json` template and use the `bioos_platform_operator` skill for file inputs and workflow submission.
+- For offline differential analysis, verify that the H5AD contains raw counts and confirm the comparison groups before submitting.
 - For 10x Cell Ranger scRNA-seq and VDJ workflows, replace the example FASTQ DRS URIs and confirm the species value before launch.
 - For TCR analysis workflows, use Cell Ranger VDJ outputs: `filtered_contig_annotations.csv` as `contig_annotation_csv` and `clonotypes.csv` as `clonotypes_csv`.
 - For SeekSoulTools RNA/FAST workflows, confirm `genome_tar`, `genome_name`, chemistry, and whether intronic reads should be included.

@@ -1,0 +1,13 @@
+{
+  "CellxgeneDownloadByFilters.tissue_general": [
+    "colon"
+  ],
+  "CellxgeneDownloadByFilters.disease": [
+    "colorectal cancer",
+    "normal"
+  ],
+  "CellxgeneDownloadByFilters.cell_type": [
+    "malignant cell",
+    "epithelial cell"
+  ]
+}

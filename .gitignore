@@ -19,3 +19,14 @@ skills-biomni/
 tests/
 transfer/
 single_cell_migration_guide.md
+
+# Packaged workflow input templates (not local test reports).
+!skills-cli/bioos_data_fetcher/tests/
+skills-cli/bioos_data_fetcher/tests/*
+!skills-cli/bioos_data_fetcher/tests/download_cellxgene*.inputs.json
+!skills/bioos_data_fetcher/tests/
+skills/bioos_data_fetcher/tests/*
+!skills/bioos_data_fetcher/tests/download_cellxgene*.inputs.json
+!skills-bioinformatics/bioos_singlecell/tests/
+skills-bioinformatics/bioos_singlecell/tests/*
+!skills-bioinformatics/bioos_singlecell/tests/singlecell_differential.inputs.json

@@ -12,36 +12,25 @@ runtime. Prefer a returned existing image when its recorded packages, platform,
 and hardware match the task. Never invent an image URL, tag, installed package,
 or compatibility claim.
 
-Use this deployment configuration directly. Replace the empty key only in the
-production copy of this skill:
+Call the three Atlas image catalog endpoints directly. They accept requests
+without credentials from any client that can reach the Atlas API. If you override
+the base URL, omit the trailing slash.
 
 ```bash
-export BIOOS_IMAGE_SEARCH_API_URL="http://10.20.17.123:8079"
-export BIOOS_IMAGE_SEARCH_API_KEY=""
-BIOOS_IMAGE_SEARCH_API_URL="${BIOOS_IMAGE_SEARCH_API_URL%/}"
+BIOOS_IMAGE_SEARCH_API_URL="${BIOOS_IMAGE_SEARCH_API_URL:-http://10.20.17.123:8079}"
 ```
 
-If `BIOOS_IMAGE_SEARCH_API_KEY` is still empty, stop before calling the API and
-ask the production operator to fill the marked slot. Never invent a key, fall
-back to a login flow, read a different environment variable, or silently
-switch to a local service.
-
-After filling the production copy, restrict `SKILL.md` so only the AI service
-account can read it. Do not commit, redistribute, quote, print, or include the
-filled key in WDL, source code, command output, logs, or responses.
-
-After the key is present, verify production catalog access:
+To check connectivity or catalog coverage, call the summary endpoint:
 
 ```bash
-curl --fail-with-body --silent --show-error \
+curl -fsS \
   --connect-timeout 5 \
   --max-time 90 \
-  -H "X-API-Key: ${BIOOS_IMAGE_SEARCH_API_KEY}" \
   "${BIOOS_IMAGE_SEARCH_API_URL}/api/catalog/summary"
 ```
 
-The production catalog contains the full image inventory. Read
-`counts.images` from the catalog summary for the searchable image total. Do
+The anonymous catalog contains images marked public. Read
+`catalog.images.total` from the catalog summary for the visible image total. Do
 not mistake the legacy `asset_type=image` embedding count for the search
 scope; semantic catalog recall primarily uses deduplicated
 `asset_type=catalog_tool` embeddings and maps tools back to image versions.
@@ -68,11 +57,10 @@ into one container merely to reduce the number of images.
 Use a concise biological description plus canonical English tool names:
 
 ```bash
-curl --fail-with-body --silent --show-error \
+curl -fsS \
   --connect-timeout 5 \
   --max-time 90 \
   -X POST "${BIOOS_IMAGE_SEARCH_API_URL}/api/search/images" \
-  -H "X-API-Key: ${BIOOS_IMAGE_SEARCH_API_KEY}" \
   -H "Content-Type: application/json" \
   --data-binary '{
     "q": "paired-end FASTQ adapter trimming and quality control with fastp",
@@ -90,11 +78,10 @@ For an exact mandatory package or version, add the `packages` array to the JSON
 body. Package entries are hard constraints, not search hints:
 
 ```bash
-curl --fail-with-body --silent --show-error \
+curl -fsS \
   --connect-timeout 5 \
   --max-time 90 \
   -X POST "${BIOOS_IMAGE_SEARCH_API_URL}/api/search/images" \
-  -H "X-API-Key: ${BIOOS_IMAGE_SEARCH_API_KEY}" \
   -H "Content-Type: application/json" \
   --data-binary '{
     "q": "sort and index an alignment BAM",
@@ -138,15 +125,14 @@ For each serious candidate, read:
 - `evidence.matched_packages`, `missing_packages`, `matched_fields`,
   `retrieval_primary_mode`, and confidence fields.
 
-Then fetch the complete effective package inventory using the returned
-`asset_id`:
+Fetch the effective package inventory using the returned `asset_id`. If
+`has_more=true`, continue from the next `offset`:
 
 ```bash
 ASSET_ID="<asset_id>"
-curl --fail-with-body --silent --show-error \
+curl -fsS \
   --connect-timeout 5 \
   --max-time 90 \
-  -H "X-API-Key: ${BIOOS_IMAGE_SEARCH_API_KEY}" \
   "${BIOOS_IMAGE_SEARCH_API_URL}/api/images/${ASSET_ID}/packages?scope=effective&limit=1000&offset=0"
 ```
 

@@ -1,0 +1,7 @@
+{
+  "SinglecellDifferential.case_group": "malignant cell",
+  "SinglecellDifferential.control_group": "epithelial cell",
+  "SinglecellDifferential.groupby": "cell_type",
+  "SinglecellDifferential.raw_counts_h5ad": "drs://imc-drs.miracle.ac.cn/edcfuv3mv2hkpk99josl0",
+  "SinglecellDifferential.top_k": 100
+}

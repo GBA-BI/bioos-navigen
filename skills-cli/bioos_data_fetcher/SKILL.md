@@ -1,6 +1,6 @@
 ---
 name: bioos_data_fetcher
-description: Download biological datasets (SRA for SRR/ERR/DRR IDs, GEO for GSE IDs, or public HTTP/HTTPS URLs) into a Bio-OS workspace with bundled WDL workflows and the Bio-OS CLI. Use this skill when an analysis needs external data staged into Bio-OS instead of downloading locally.
+description: Download SRA runs, GEO datasets, public HTTP/HTTPS files, or CELLxGENE Census expression slices into a Bio-OS workspace. Use when users provide SRR/ERR/DRR or GSE accessions, URLs, Census dataset IDs, or tissue/disease/cell-type filters and want data staged in the cloud.
 ---
 
 # Bio-OS Data Fetcher
@@ -16,6 +16,7 @@ CRITICAL: all real downloading must happen on Bio-OS through the bundled WDL wor
 - `SRA`: accessions starting with `SRR`, `ERR`, or `DRR`
 - `GEO`: accessions starting with `GSE`
 - `HTTP/HTTPS`: one or more public URLs, optionally described by a TSV manifest
+- `CELLxGENE Census`: dataset IDs or resolved tissue/disease/cell-type filters; exports raw-count H5AD
 
 If the request targets anything else, explicitly say this skill does not support it and switch to another strategy or ask the user for clarification.
 
@@ -23,6 +24,17 @@ If the request targets anything else, explicitly say this skill does not support
 - `scripts/download_sra.wdl`
 - `scripts/download_gse_data.wdl`
 - `scripts/download_http_files.wdl`
+- `scripts/download_cellxgene.wdl`
+
+## CELLxGENE Input Contract
+
+Use `scripts/download_cellxgene.wdl` with `tests/download_cellxgene.inputs.json` for a filter example or `tests/download_cellxgene.dataset.inputs.json` for a dataset-ID example.
+
+- Supply at least one of `dataset_id`, `tissue_general`, `disease` or `cell_type` under `CellxgeneDownloadByFilters`. These fields take arrays of exact values. Resolve dataset IDs or metadata labels as needed.
+- The default query uses human primary cells. Override `census_version`, `organism` or `primary_only` when the request calls for it.
+- Collect `raw_counts_h5ad`, `resolved_query`, `query_metadata`, `dataset_manifest`, `preflight` and `log`. Verify that `query_metadata.status` is `ok` before reporting success.
+
+The WDL automatically serializes the input fields and calls `build_census_query.py` from the runtime image. The helper validates the filters and writes `resolved-query.json` for the Census downloader. Submit the WDL using either input template above. The repository copy at `scripts/build_census_query.py` is available for local debugging with `python3 scripts/build_census_query.py --fields fields.json --output resolved-query.json` from the skill directory. For local use, strip the `CellxgeneDownloadByFilters.` prefix from keys in the example input JSON. Choose an output file that does not already exist.
 
 ## HTTP/HTTPS Input Contract
 
@@ -44,6 +56,7 @@ https://example.org/data/matrix.h5ad	matrix.h5ad	-
 - `SRA` data: use `scripts/download_sra.wdl`
 - `GEO` data: use `scripts/download_gse_data.wdl`
 - Public HTTP/HTTPS data: use `scripts/download_http_files.wdl`
+- Census expression slices: use `scripts/download_cellxgene.wdl`; follow the CELLxGENE input contract above
 
 ### 2. Hand off platform execution
 This skill does not prepare `inputs.json`, import workflows, or submit runs by itself.
@@ -51,6 +64,7 @@ This skill does not prepare `inputs.json`, import workflows, or submit runs by i
 Instead, do all of the following:
 - State the resolved local WDL path.
 - State the exact accession IDs, URLs, or manifest that must be passed into the workflow.
+- For Census, provide the resolved metadata filters and the selected input template. The WDL generates its query JSON.
 - Explicitly declare that the `bioos_platform_operator` skill is required to finish the run with Bio-OS CLI workflow commands.
 
 If multiple IDs must be processed independently, tell the operator to use a batch `inputs.json` array of objects.
