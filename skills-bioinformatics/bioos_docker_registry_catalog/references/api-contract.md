@@ -5,29 +5,16 @@ debugging an API response.
 
 ## Configuration
 
-The production base URL is `http://10.20.17.123:8079` and excludes `/api`.
-Use the single `FILL_PRODUCTION_READ_ONLY_KEY_HERE` slot in `SKILL.md`; do not
-duplicate the key in this reference file. If that slot is empty, stop before
-calling the API. Do not attempt a user login, invent a key, read a different
-environment variable, or fall back to a local service.
-
-Authentication is:
-
-```http
-X-API-Key: <BIOOS_IMAGE_SEARCH_API_KEY>
-```
-
-The same key is read-only and may call image search, catalog summary, and image
-package inventory. Do not use a user login flow for service-to-service search.
-Treat the filled production copy of `SKILL.md` as a secret file readable only
-by the AI service account. Do not print, quote, redistribute, or commit it.
+The production base URL is `http://10.20.17.123:8079`. An override must omit
+the trailing slash and `/api`.
+Image search, catalog summary, and image package inventory accept anonymous
+requests for public catalog images from any client that can reach Atlas.
 
 ## Search images
 
 ```http
 POST /api/search/images
 Content-Type: application/json
-X-API-Key: <key>
 ```
 
 Supported body fields:
@@ -80,11 +67,11 @@ An empty result with package constraints does not prove the tool is absent.
 
 ```http
 GET /api/catalog/summary
-X-API-Key: <key>
 ```
 
 Use this endpoint for catalog health, visible image counts, package coverage,
-tool/version counts, and embedding counts. Do not use total counts as evidence
+tool/version counts, and embedding counts. Read the visible image total from
+`catalog.images.total`. Do not use total counts as evidence
 that a particular image satisfies a workflow.
 
 The production baseline validated on 2026-07-28 contained 77,007 images,
@@ -97,7 +84,6 @@ embeddings are not the searchable image total.
 
 ```http
 GET /api/images/{asset_id}/packages?scope=effective&limit=200&offset=0
-X-API-Key: <key>
 ```
 
 - `scope=effective`: direct, inherited, and catalog-derived effective packages.
@@ -131,10 +117,10 @@ required.
 
 | Status | Meaning | Action |
 |---|---|---|
-| `401` | Missing or invalid permanent key | Check the environment; do not log the key |
+| `401` | The request supplied invalid credentials | Omit the authentication header for anonymous access |
 | `404` | Endpoint not deployed or asset not visible/found | Check service version and asset ID |
-| `422` | Invalid parameter or contradictory request | Correct the request; retain error body |
+| `422` | Invalid parameter or contradictory request | Correct the request using the schema and error details |
 | `5xx` | Service/database failure | Report transport failure; do not claim no image exists |
 
-Use `curl --fail-with-body --silent --show-error` so HTTP failures remain
-visible and produce a non-zero exit status.
+Use `curl -fsS` to surface HTTP failures as a non-zero exit status. To inspect
+an HTTP error body, rerun without `-f` and include `-w '\nHTTP %{http_code}\n'`.
